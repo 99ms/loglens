@@ -1,0 +1,37 @@
+{
+  "name": "loglens",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "check": "tsc --noEmit",
+    "test": "vitest run",
+    "e2e": "playwright test",
+    "format:check": "prettier --check ."
+  },
+  "dependencies": {
+    "@tanstack/react-query": "5.90.21",
+    "lucide-react": "0.468.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-router-dom": "7.18.8",
+    "recharts": "3.11.3"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.58.2",
+    "@testing-library/jest-dom": "6.9.1",
+    "@testing-library/react": "16.3.2",
+    "@testing-library/user-event": "14.6.1",
+    "@types/node": "22.19.13",
+    "@types/react": "19.0.14",
+    "@types/react-dom": "19.0.5",
+    "@vitejs/plugin-react": "4.7.0",
+    "jsdom": "31.3.0",
+    "prettier": "3.8.1",
+    "typescript": "5.8.3",
+    "vite": "6.4.6",
+    "vitest": "5.1.2"
+  }
+}

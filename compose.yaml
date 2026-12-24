@@ -1,0 +1,78 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: loglens
+      POSTGRES_USER: loglens
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-loglens-local}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U loglens -d loglens"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  api:
+    build: ./backend
+    environment: &backend
+      PGHOST: db
+      PGDATABASE: loglens
+      PGUSER: loglens
+      PGPASSWORD: ${POSTGRES_PASSWORD:-loglens-local}
+      SECURE_COOKIES: ${SECURE_COOKIES:-false}
+      MAX_UPLOAD_BYTES: ${MAX_UPLOAD_BYTES:-10485760}
+      MAX_BATCH: ${MAX_BATCH:-1000}
+      INGEST_PER_MINUTE: ${INGEST_PER_MINUTE:-120}
+      WORKER_INTERVAL: ${WORKER_INTERVAL:-60}
+    command:
+      [
+        "sh",
+        "-c",
+        "alembic upgrade head && exec uvicorn loglens.main:app --host 0.0.0.0 --no-access-log",
+      ]
+    depends_on:
+      db: { condition: service_healthy }
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-S",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/ready', timeout=5)",
+        ]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+  worker:
+    build: ./backend
+    environment:
+      <<: *backend
+      WORKER_HEALTH_FILE: /tmp/loglens-worker.ready
+    command: ["python", "-m", "loglens.worker"]
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import os,time; assert time.time()-os.stat(os.environ['WORKER_HEALTH_FILE']).st_mtime < 3*max(5,int(os.environ['WORKER_INTERVAL']))",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+  web:
+    build: ./frontend
+    ports:
+      - "127.0.0.1:${PORT:-8080}:80"
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1/api/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+volumes:
+  postgres:
